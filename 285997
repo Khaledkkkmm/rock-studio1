@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROCK STUDIO v1.0.0 — CYBER EDITION</title>
+  <meta name="theme-color" content="#081326" />
+  <style>
+    :root {
+      --cyan: #22d3ee;
+      --gold: #f59e0b;
+      --panel: rgba(9, 20, 38, 0.94);
+      --border: rgba(56, 189, 248, 0.42);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    body.mode-dark {
+      --panel: rgba(12, 16, 24, 0.96);
+      --border: rgba(148, 163, 184, 0.25);
+      --cyan: #38bdf8;
+    }
+
+    body.mode-light {
+      --panel: rgba(241, 245, 249, 0.96);
+      --border: rgba(15, 23, 42, 0.22);
+      --text: #0f172a;
+      --muted: #475569;
+      --cyan: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(14, 165, 233, 0.25), transparent 50%),
+        #050c18;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    .app-frame {
+      width: min(980px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.8), 0 0 28px rgba(34, 211, 238, 0.22);
+      animation: popIn 0.3s ease;
+    }
+
+    .top-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(5, 11, 22, 0.9);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+    }
+
+    .brand-tag strong { color: #fff; letter-spacing: 0.6px; }
+    .brand-tag span { color: var(--cyan); font-size: 0.65rem; }
+
+    .nav-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tab-pill {
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 5px;
+      padding: 4px 9px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-pill.active {
+      background: rgba(34, 211, 238, 0.22);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .view-panel { display: none; }
+    .view-panel.active { display: block; animation: fadeView 0.25s ease; }
+
+    .shot-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 230px;
+      background: #061020;
+      overflow: hidden;
+    }
+
+    .shot-stage img.shot-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      user-select: none;
+    }
+
+    .splash-loader-bar {
+      position: absolute;
+      left: 50%;
+      bottom: 8%;
+      transform: translateX(-50%);
+      width: min(340px, 76%);
+      background: rgba(5, 12, 24, 0.82);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      border-radius: 99px;
+      padding: 4px;
+    }
+
+    .splash-loader-fill {
+      height: 6px;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--gold), var(--cyan));
+      transition: width 0.08s linear;
+    }
+
+    .rec-trigger {
+      position: absolute;
+      left: 38.5%;
+      top: 34%;
+      width: 23%;
+      height: 41%;
+      border-radius: 50%;
+      background: transparent;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .rec-trigger:hover {
+      border-color: rgba(34, 211, 238, 0.65);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .rec-trigger.active-rec {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.2);
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.55);
+    }
+
+    .rec-badge-timer {
+      margin-top: 6px;
+      padding: 2px 10px;
+      border-radius: 99px;
+      background: rgba(5, 12, 24, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.65);
+      color: var(--gold);
+      font-size: clamp(9px, 1.3vw, 13px);
+      font-weight: 800;
+    }
+
+    .side-zone {
+      position: absolute;
+      left: 0.4%;
+      width: 7.4%;
+      height: 11%;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+    .sz-dash { top: 20%; }
+    .sz-sett { top: 33%; }
+    .sz-gall { top: 46%; }
+    .sz-keys { top: 59%; }
+    .sz-abou { top: 72%; }
+
+    .controls-workbench {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 12px;
+      background: var(--panel);
+    }
+
+    .box-card {
+      background: rgba(15, 27, 48, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px;
+    }
+
+    body.mode-light .box-card {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .box-head {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--cyan);
+      margin-bottom: 9px;
+    }
+
+    .box-head.gold { color: var(--gold); }
+
+    .audio-item { margin-bottom: 10px; }
+    .audio-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      margin-bottom: 4px;
+    }
+
+    .vu-bar {
+      height: 7px;
+      border-radius: 3px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 4px;
+    }
+
+    .vu-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: var(--v, 70%);
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.16s ease;
+    }
+
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+
+    .field-lbl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(7, 14, 26, 0.9);
+      color: #f8fafc;
+      font-size: 0.72rem;
+    }
+
+    body.mode-light select,
+    body.mode-light input[type="text"] {
+      background: #ffffff;
+      color: #0f172a;
+    }
+
+    .theme-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .th-btn {
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: #f8fafc;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .th-btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.25);
+      color: var(--cyan);
+    }
+
+    .bottom-hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: rgba(5, 11, 22, 0.92);
+      border-top: 1px solid var(--border);
+      font-size: 0.66rem;
+      color: #cbd5e1;
+    }
+
+    .led-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-left: 6px;
+    }
+
+    .led-dot.live {
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes fadeView {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body class="mode-cyber">
+
+  <div class="app-frame">
+    <header class="top-strip">
+      <div class="brand-tag">
+        <strong>ROCK STUDIO</strong> <span>v1.0.0 | CYBER EDITION</span>
+      </div>
+      <nav class="nav-cluster">
+        <button type="button" class="tab-pill active" data-view="splash">Splash</button>
+        <button type="button" class="tab-pill" data-view="dashboard">Dashboard</button>
+        <button type="button" class="tab-pill" data-view="settings">Settings</button>
+        <button type="button" class="tab-pill" data-view="gallery">Gallery</button>
+        <button type="button" class="tab-pill" data-view="hotkeys">Hotkeys</button>
+        <button type="button" class="tab-pill" data-view="about">About Dev</button>
+      </nav>
+    </header>
+
+    <section id="view-splash" class="view-panel active">
+      <div class="shot-stage">
+        <img class="shot-img" src="ROCK_STUDIO_Splash.png" alt="ROCK STUDIO Splash" />
+        <div class="splash-loader-bar">
+          <div id="splash-bar" class="splash-loader-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-dashboard" class="view-panel">
+      <div class="shot-stage">
+        <img class="shot-img" src="ROCK_STUDIO_Dashboard.png" alt="ROCK STUDIO Dashboard" />
+
+        <button type="button" class="side-zone sz-dash" onclick="switchView('dashboard')" title="Dashboard"></button>
+        <button type="button" class="side-zone sz-sett" onclick="switchView('settings')" title="Settings"></button>
+        <button type="button" class="side-zone sz-gall" onclick="switchView('gallery')" title="Gallery"></button>
+        <button type="button" class="side-zone sz-keys" onclick="switchView('hotkeys')" title="Hotkeys"></button>
+        <button type="button" class="side-zone sz-abou" onclick="switchView('about')" title="About Dev"></button>
+
+        <button type="button" id="rec-btn" class="rec-trigger" onclick="toggleRecording()" title="تفعيل التطبيق / ACTIVATE RECORDER">
+          <span id="rec-timer" class="rec-badge-timer hidden">00:00:00</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="view-settings" class="view-panel">
+      <div class="shot-stage">
+        <img class="shot-img" src="ROCK_STUDIO_Settings.png" alt="ROCK STUDIO Settings" />
+      </div>
+
+      <div class="controls-workbench">
+        <div class="box-card">
+          <div class="box-head">🔊 AUDIO CONTROL (إعدادات الصوت)</div>
+
+          <div class="audio-item">
+            <div class="audio-row-top">
+              <span>System & Game Audio</span>
+              <input type="checkbox" id="chk-sys" checked />
+            </div>
+            <div class="vu-bar" data-vu="sys"></div>
+            <input type="range" id="rng-sys" min="0" max="100" value="85" />
+          </div>
+
+          <div class="audio-item">
+            <div class="audio-row-top">
+              <span>Microphone Input</span>
+              <input type="checkbox" id="chk-mic" checked />
+            </div>
+            <div class="vu-bar" data-vu="mic"></div>
+            <input type="range" id="rng-mic" min="0" max="100" value="70" />
+          </div>
+
+          <div class="audio-item">
+            <div class="audio-row-top">
+              <span>Dual Channel Mix</span>
+              <input type="checkbox" id="chk-dual" checked />
+            </div>
+            <div class="vu-bar" data-vu="dual"></div>
+            <input type="range" id="rng-dual" min="0" max="100" value="60" />
+          </div>
+        </div>
+
+        <div class="box-card">
+          <div class="box-head">🎬 VIDEO QUALITY & FPS</div>
+          <label class="field-lbl">
+            <span>Resolution</span>
+            <select id="sel-res">
+              <option selected>1080p Full HD (60 FPS / 120 FPS supported)</option>
+              <option>1440p 2K (60 FPS / 120 FPS supported)</option>
+              <option>4K UHD (60 FPS Cyber Mode)</option>
+            </select>
+          </label>
+          <label class="field-lbl">
+            <span>Frame Rate</span>
+            <select id="sel-fps">
+              <option selected>60 FPS / 120 FPS (Ultra Smooth)</option>
+              <option>144 FPS (Pro Gaming)</option>
+            </select>
+          </label>
+          <label class="field-lbl">
+            <span>Format</span>
+            <select id="sel-fmt">
+              <option selected>MP4 (H.264 High Performance)</option>
+              <option>MKV (Multi-Track Lossless)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="box-card">
+          <div class="box-head gold">💾 STORAGE & THEMES</div>
+          <label class="field-lbl">
+            <span>Save Directory</span>
+            <input type="text" id="inp-dir" value="C:\ROCK_STUDIO_RECORDINGS" />
+          </label>
+          <div class="field-lbl">
+            <span>Theme Selector</span>
+            <div class="theme-btns">
+              <button type="button" class="th-btn" data-mode="mode-dark">Dark Mode</button>
+              <button type="button" class="th-btn" data-mode="mode-light">Light Mode</button>
+              <button type="button" class="th-btn active" data-mode="mode-cyber">Cyber 3D Neon</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-gallery" class="view-panel">
+      <div class="controls-workbench">
+        <div class="box-card" style="grid-column: 1 / -1;">
+          <div class="box-head">🖼 GALLERY & SESSION LOGS (سجل الجلسات)</div>
+          <div id="session-log" style="font-size:0.78rem; color:var(--muted);">
+            لا توجد جلسات مسجلة بعد. فعّل التطبيق من Dashboard لبدء جلسة.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-hotkeys" class="view-panel">
+      <div class="controls-workbench">
+        <div class="box-card" style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="th-btn active" onclick="switchView('dashboard'); if(!recording) toggleRecording();">▶ START (F9)</button>
+          <button type="button" class="th-btn" onclick="if(recording) toggleRecording();">■ STOP & SAVE (F8)</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-about" class="view-panel">
+      <div class="controls-workbench">
+        <div class="box-card" style="grid-column: 1 / -1; font-size:0.8rem;">
+          <div class="box-head">ⓘ ABOUT DEVELOPER</div>
+          <p><strong>ROCK STUDIO v1.0.0 — CYBER EDITION</strong></p>
+          <p style="color:var(--muted); margin-top:4px;">DEVELOPED BY KHALED ABD EL MONEM • CYBER DEV TEAM</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-hud">
+      <div>
+        <span id="hud-led" class="led-dot"></span>
+        <span id="hud-state">STATUS: READY - WAITING FOR F9</span>
+      </div>
+      <div id="hud-dir">SAVING TO: C:\ROCK_STUDIO_RECORDINGS</div>
+      <div>
+        CPU: <strong id="hud-cpu">2%</strong> | GPU: <strong id="hud-gpu">0%</strong> | FPS: <strong id="hud-fps">60</strong>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const splashBar = document.getElementById("splash-bar");
+    let p = 0;
+    const pTimer = setInterval(() => {
+      p += 10;
+      splashBar.style.width = p + "%";
+      if (p >= 100) {
+        clearInterval(pTimer);
+        setTimeout(() => switchView("dashboard"), 300);
+      }
+    }, 150);
+
+    function switchView(name) {
+      document.querySelectorAll(".view-panel").forEach((el) => el.classList.remove("active"));
+      document.querySelectorAll(".tab-pill").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+      const target = document.getElementById("view-" + name);
+      if (target) target.classList.add("active");
+    }
+
+    document.querySelectorAll(".tab-pill").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    document.querySelectorAll(".th-btn[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        document.body.classList.remove("mode-dark", "mode-light", "mode-cyber");
+        document.body.classList.add(mode);
+        document.querySelectorAll(".th-btn[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+      });
+    });
+
+    let recording = false;
+    let sec = 0;
+    let clock = null;
+
+    function fmt(t) {
+      const h = String(Math.floor(t / 3600)).padStart(2, "0");
+      const m = String(Math.floor((t % 3600) / 60)).padStart(2, "0");
+      const s = String(t % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function toggleRecording() {
+      const btn = document.getElementById("rec-btn");
+      const badge = document.getElementById("rec-timer");
+      const led = document.getElementById("hud-led");
+      const state = document.getElementById("hud-state");
+      const cpu = document.getElementById("hud-cpu");
+      const gpu = document.getElementById("hud-gpu");
+      const log = document.getElementById("session-log");
+
+      if (!recording) {
+        recording = true;
+        sec = 0;
+        btn.classList.add("active-rec");
+        badge.classList.remove("hidden");
+        badge.textContent = "00:00:00";
+        led.classList.add("live");
+        state.textContent = "STATUS: RECORDING - PRESS F8 TO STOP";
+        cpu.textContent = "14%";
+        gpu.textContent = "22%";
+        clock = setInterval(() => {
+          sec += 1;
+          badge.textContent = fmt(sec);
+        }, 1000);
+      } else {
+        recording = false;
+        clearInterval(clock);
+        btn.classList.remove("active-rec");
+        badge.classList.add("hidden");
+        led.classList.remove("live");
+        state.textContent = "STATUS: READY - WAITING FOR F9";
+        cpu.textContent = "2%";
+        gpu.textContent = "0%";
+
+        if (log.textContent.includes("لا توجد جلسات")) log.innerHTML = "";
+        const entry = document.createElement("div");
+        entry.style.padding = "6px 0";
+        entry.style.borderBottom = "1px solid rgba(148,163,184,0.15)";
+        entry.textContent = `جلسة (${fmt(sec)}) — ${document.getElementById("sel-res").value} — ${document.getElementById("inp-dir").value}`;
+        log.prepend(entry);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "F9" && !recording) toggleRecording();
+      if (e.key === "F8" && recording) toggleRecording();
+    });
+
+    function syncVu() {
+      [
+        { rng: "rng-sys", chk: "chk-sys", k: "sys" },
+        { rng: "rng-mic", chk: "chk-mic", k: "mic" },
+        { rng: "rng-dual", chk: "chk-dual", k: "dual" }
+      ].forEach(({ rng, chk, k }) => {
+        const on = document.getElementById(chk).checked;
+        const base = Number(document.getElementById(rng).value);
+        const jitter = on && recording ? Math.floor(Math.random() * 14) - 7 : 0;
+        const val = on ? Math.max(0, Math.min(100, base + jitter)) : 0;
+        document.querySelector(`.vu-bar[data-vu="${k}"]`).style.setProperty("--v", val + "%");
+      });
+    }
+
+    setInterval(syncVu, 220);
+    ["rng-sys", "rng-mic", "rng-dual", "chk-sys", "chk-mic", "chk-dual"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", syncVu);
+      document.getElementById(id).addEventListener("change", syncVu);
+    });
+
+    const inpDir = document.getElementById("inp-dir");
+    const hudDir = document.getElementById("hud-dir");
+    inpDir.addEventListener("input", () => {
+      hudDir.textContent = "SAVING TO: " + (inpDir.value || "C:\\ROCK_STUDIO_RECORDINGS");
+    });
+  </script>
+</body>
+</html>
